@@ -1,0 +1,350 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Logístico - Kidotoy SAS</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #3498db; --success: #27ae60; --danger: #e74c3c; --warning: #f39c12; --bg: #f4f6f9; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; font-size: 14px; }
+        
+        header { text-align: center; margin-bottom: 25px; padding-top: 10px; }
+        header h1 { color: var(--primary); margin: 0; font-size: 2.2rem; }
+        header p { color: #7f8c8d; margin: 5px 0 0; font-size: 1rem; }
+
+        .controls { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 1250px; margin: 0 auto 30px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: flex-end; }
+        .input-group { display: flex; flex-direction: column; gap: 4px; }
+        label { font-size: 10px; font-weight: bold; color: var(--primary); text-transform: uppercase; }
+        input, select, button { padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 12px; }
+        
+        .input-readonly { background: #f0f0f0; font-weight: bold; color: var(--accent); cursor: not-allowed; text-align: center; }
+
+        .btn-add { background: var(--accent); color: white; border: none; cursor: pointer; font-weight: bold; }
+        .btn-report { background: var(--primary); color: white; border: none; cursor: pointer; }
+        .btn-excel { background: var(--success); color: white; border: none; cursor: pointer; font-weight: bold; }
+        .btn-config { background: #95a5a6; color: white; border: none; cursor: pointer; font-size: 16px; padding: 6px 10px; }
+
+        .kanban-board { display: flex; gap: 12px; overflow-x: auto; min-height: 60vh; padding-bottom: 20px; }
+        .column { background: #e5e9ed; min-width: 260px; flex: 1; border-radius: 10px; display: flex; flex-direction: column; border: 1px solid #cfd8dc; }
+        .column h3 { text-align: center; font-size: 11px; padding: 10px; margin: 0; background: rgba(0,0,0,0.05); color: var(--primary); text-transform: uppercase;}
+        .task-list { padding: 8px; flex-grow: 1; min-height: 300px; }
+
+        .card { background: white; border-radius: 8px; padding: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); cursor: pointer; border-left: 6px solid var(--success); position: relative; transition: 0.2s; }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+        .card.delayed { border-left-color: var(--warning); }
+        .card.urgent { border-left-color: var(--danger); }
+        
+        .card h4 { margin: 0; font-size: 14px; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 8px; }
+        .card p { margin: 4px 0; font-size: 12px; line-height: 1.4; color: #333; }
+        
+        .card-dates { background: #f9f9f9; padding: 5px; border-radius: 4px; margin-top: 8px; border: 1px dashed #ddd; }
+        .date-item { font-size: 10px; color: #666; display: block; }
+        .date-item b { color: var(--primary); }
+
+        .tag { background: var(--accent); color: white; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; }
+        .btn-card-del { position: absolute; top: 8px; right: 8px; background: none; border: none; color: #ccc; cursor: pointer; font-size: 16px; padding: 0; transition: 0.2s; z-index: 10; }
+        .btn-card-del:hover { color: var(--danger); }
+
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 25px; border-radius: 12px; box-shadow: 0 0 50px rgba(0,0,0,0.5); z-index: 100; width: 95%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+        #reportModal { max-width: 1150px; }
+        #passModal { max-width: 300px; text-align: center; z-index: 200; }
+        #passInput { width: 80%; padding: 10px; font-size: 18px; text-align: center; margin: 15px 0; border: 2px solid var(--accent); border-radius: 8px; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 99; }
+        
+        .filter-bar { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; border: 1px solid #eee; align-items: flex-end; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; background: white; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background: var(--primary); color: white; position: sticky; top: 0; }
+        
+        .btn-clean-action { background: var(--danger); color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 11px; }
+        textarea { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; font-family: inherit; resize: vertical; margin-top: 10px;}
+        
+        .backup-section { border-top: 2px solid #eee; margin-top: 20px; padding-top: 20px; text-align: center; }
+        .btn-backup { width: 100%; margin-bottom: 10px; padding: 10px; cursor: pointer; border-radius: 5px; border: 1px solid #ddd; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Kidotoy SAS</h1>
+        <p>Gestión Integral de Bodega y Despachos</p>
+    </header>
+
+    <div class="controls">
+        <div class="input-group"><label>N° Pedido (Auto)</label><input type="text" id="orderId" class="input-readonly" readonly></div>
+        <div class="input-group">
+            <label>Origen</label>
+            <select id="originLocal">
+                <option value="Cll11">Cll11</option><option value="Kra12">Kra12</option><option value="Kra13">Kra13</option><option value="VD">VD</option><option value="OFI">OFI</option>
+            </select>
+        </div>
+        <div class="input-group"><label>Asesor</label><input type="text" id="sellerName"></div>
+        <div class="input-group"><label>Cliente</label><input type="text" id="customer"></div>
+        <div class="input-group"><label>Auxiliar</label><input type="text" id="responsible"></div>
+        <div class="input-group"><label>Fecha Factura</label><input type="datetime-local" id="billingTime"></div>
+        <div class="input-group">
+            <label>Prioridad</label>
+            <select id="priority">
+                <option value="normal">Normal</option><option value="delayed">Demorado</option><option value="urgent">Urgente</option>
+            </select>
+        </div>
+        <button type="button" class="btn-add" onclick="registrar()">Registrar Entrada</button>
+        <button type="button" class="btn-config" onclick="abrirConfig()" title="Configuración y Backup">⚙️</button>
+        <button type="button" class="btn-report" onclick="abrirInforme()">📋 Abrir Informe y Filtros</button>
+    </div>
+
+    <div class="kanban-board">
+        <div class="column" ondrop="soltar(event)" ondragover="permitirSoltar(event)" id="todo"><h3>📦 POR INICIAR</h3><div class="task-list" id="list-todo"></div></div>
+        <div class="column" ondrop="soltar(event)" ondragover="permitirSoltar(event)" id="picking"><h3>🔍 EN PICKING</h3><div class="task-list" id="list-picking"></div></div>
+        <div class="column" ondrop="soltar(event)" ondragover="permitirSoltar(event)" id="audit"><h3>✅ AUDITORÍA</h3><div class="task-list" id="list-audit"></div></div>
+        <div class="column" ondrop="soltar(event)" ondragover="permitirSoltar(event)" id="packing"><h3>🎁 EMPAQUE</h3><div class="task-list" id="list-packing"></div></div>
+        <div class="column" ondrop="soltar(event)" ondragover="permitirSoltar(event)" id="shipped"><h3>🚛 DESPACHO</h3><div class="task-list" id="list-shipped"></div></div>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="cerrarTodo()"></div>
+
+    <div id="passModal" class="modal">
+        <h3 style="margin:0;">Acceso Protegido</h3>
+        <p style="font-size:12px; color:#666;">Ingrese contraseña para borrar</p>
+        <input type="password" id="passInput" placeholder="****">
+        <div style="display:flex; gap:10px;">
+            <button id="btnConfirmPass" class="btn-add" style="flex:1;">Confirmar</button>
+            <button onclick="cerrarTodo()" style="flex:1; background:#eee; border:none; border-radius:5px; cursor:pointer;">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="configModal" class="modal" style="max-width:350px;">
+        <h3 style="margin-top:0;">Configuración</h3>
+        <label>Próximo Consecutivo:</label>
+        <input type="number" id="nextOrderNum" style="width:100%; padding:10px; font-size:18px; text-align:center; margin-bottom:15px;">
+        <button onclick="guardarConfig()" class="btn-add" style="width:100%;">Guardar Consecutivo</button>
+
+        <div class="backup-section">
+            <label><b>TRANSFERIR DATOS VÍA EXCEL</b></label>
+            <p style="font-size:10px; color:#666;">Usa Excel para mover tus pedidos entre equipos.</p>
+            <button onclick="exportarExcelFiltrado(true)" class="btn-backup" style="background:#e8f5e9; border-color:#27ae60; color:#27ae60;">📤 Exportar Backup a Excel</button>
+            <button onclick="document.getElementById('importExcelFile').click()" class="btn-backup" style="background:#e3f2fd; border-color:#3498db; color:#3498db;">📥 Importar desde Excel</button>
+            <input type="file" id="importExcelFile" style="display:none" onchange="importarDesdeExcel(event)" accept=".xlsx, .xls">
+        </div>
+        <button onclick="cerrarTodo()" style="width:100%; margin-top:10px; background:none; border:none; cursor:pointer; color:#888;">Cerrar</button>
+    </div>
+
+    <div id="detailModal" class="modal">
+        <h2 id="detailTitle" style="color:var(--primary); margin-top:0;">Detalle</h2>
+        <div id="detailBody"></div>
+        <label style="font-weight:bold;">Notas y Observaciones:</label>
+        <textarea id="observations" rows="4"></textarea>
+        <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end;">
+            <button onclick="guardarCambios()" class="btn-add">Guardar Cambios</button>
+            <button id="btnArchivarModal" class="btn-excel" style="display:none; background: var(--success);">Archivar Entrega</button>
+            <button onclick="cerrarTodo()" style="background:#eee; border:none; padding:8px 15px; border-radius:5px; cursor:pointer;">Cerrar</button>
+        </div>
+    </div>
+
+    <div id="reportModal" class="modal">
+        <div style="display:flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+            <h2 style="margin:0;">📊 Reporte Maestro</h2>
+            <button onclick="exportarExcelFiltrado(false)" class="btn-excel">📊 Descargar Excel Filtrado</button>
+        </div>
+        <div class="filter-bar">
+            <div class="input-group"><label>Asesor</label><input type="text" id="filterSeller" onkeyup="filtrarInforme()"></div>
+            <div class="input-group">
+                <label>Estado</label>
+                <select id="filterStatus" onchange="filtrarInforme()">
+                    <option value="todos">-- Todos --</option>
+                    <option value="todo">Por Iniciar</option>
+                    <option value="picking">En Picking</option>
+                    <option value="audit">Auditoría</option>
+                    <option value="packing">Empaque</option>
+                    <option value="shipped">Despacho</option>
+                    <option value="ARCHIVADO">Archivado</option>
+                </select>
+            </div>
+            <div style="flex-grow:1; text-align:right;">
+                <button onclick="solicitarPass(borrarFiltrados)" class="btn-clean-action">🗑️ Borrar lo Filtrado</button>
+            </div>
+        </div>
+        <div id="reportContent"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+        const CLAVE_MAESTRA = "DRBOD2026"; // Puedes cambiarla aquí
+        let pedidos = JSON.parse(localStorage.getItem('kt_pedidos')) || [];
+        let finalizados = JSON.parse(localStorage.getItem('kt_finalizados')) || [];
+        let consecutivo = parseInt(localStorage.getItem('kt_consecutivo')) || 1;
+        let listaFiltradaActual = [];
+        let pedidoActualId = null;
+
+        const NOMBRES_ESTADOS = { todo: 'Por Iniciar', picking: 'En Picking', audit: 'Auditoría', packing: 'Empaque', shipped: 'Despacho', ARCHIVADO: 'Archivado' };
+        const REVERSO_ESTADOS = { 'Por Iniciar': 'todo', 'En Picking': 'picking', 'Auditoría': 'audit', 'Empaque': 'packing', 'Despacho': 'shipped', 'Archivado': 'ARCHIVADO' };
+
+        const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        document.getElementById('billingTime').value = d.toISOString().slice(0, 16);
+
+        function pintarTablero() {
+            document.querySelectorAll('.task-list').forEach(el => el.innerHTML = '');
+            pedidos.forEach(p => {
+                const card = document.createElement('div');
+                card.className = `card ${p.priority}`;
+                card.draggable = true; card.id = p.id;
+                card.ondragstart = (e) => { e.dataTransfer.setData("text", e.target.id); };
+                card.onclick = () => verDetalle(p.id);
+                card.innerHTML = `
+                    <button class="btn-card-del" onclick="event.stopPropagation(); solicitarPass(() => eliminarFila('${p.id}'))">✖</button>
+                    <h4>#${p.orderNum} <span class="tag">${p.local}</span></h4>
+                    <p><b>Cliente:</b> ${p.customer}</p>
+                    <p><b>Asesor:</b> ${p.seller}</p>
+                    <div class="card-dates">
+                        <span class="date-item">📅 <b>Factura:</b> ${p.billingTime ? p.billingTime.replace('T', ' ') : 'N/A'}</span>
+                        <span class="date-item">📥 <b>Bodega:</b> ${p.entryTime || 'N/A'}</span>
+                    </div>`;
+                document.getElementById('list-' + p.status).appendChild(card);
+            });
+            localStorage.setItem('kt_pedidos', JSON.stringify(pedidos));
+            localStorage.setItem('kt_finalizados', JSON.stringify(finalizados));
+            localStorage.setItem('kt_consecutivo', consecutivo);
+            document.getElementById('orderId').value = consecutivo;
+        }
+
+        // --- FUNCIÓN DE SEGURIDAD ---
+        function solicitarPass(callback) {
+            document.getElementById('passInput').value = "";
+            document.getElementById('passModal').style.display = 'block';
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('btnConfirmPass').onclick = function() {
+                if(document.getElementById('passInput').value === CLAVE_MAESTRA) {
+                    cerrarTodo();
+                    callback();
+                } else {
+                    alert("Contraseña Incorrecta");
+                }
+            };
+        }
+
+        function registrar() {
+            const sel = document.getElementById('sellerName').value;
+            const cli = document.getElementById('customer').value;
+            if(!sel || !cli) return alert("Asesor y Cliente obligatorios");
+            const ahora = new Date();
+            pedidos.push({
+                id: "ID-" + Date.now(), orderNum: consecutivo, local: document.getElementById('originLocal').value,
+                seller: sel, customer: cli, responsible: document.getElementById('responsible').value,
+                entryDateOnly: ahora.toISOString().split('T')[0],
+                entryTime: ahora.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }),
+                billingTime: document.getElementById('billingTime').value, status: 'todo', priority: document.getElementById('priority').value, notes: ""
+            });
+            consecutivo++; pintarTablero();
+            document.getElementById('customer').value = '';
+        }
+
+        function importarDesdeExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(sheet);
+
+                if (json.length > 0 && confirm(`¿Importar ${json.length} registros?`)) {
+                    const nuevosPedidos = [];
+                    const nuevosFinalizados = [];
+                    let maxNum = 0;
+                    json.forEach(row => {
+                        const item = {
+                            id: "ID-" + Math.random().toString(36).substr(2, 9),
+                            orderNum: parseInt(row.N_PEDIDO) || 0,
+                            local: row.ORIGEN || "Cll11",
+                            seller: row.ASESOR || "S/N",
+                            customer: row.CLIENTE || "S/N",
+                            responsible: row.AUXILIAR || "",
+                            entryDateOnly: row.FECHA_BODEGA ? row.FECHA_BODEGA.split(' ')[0] : "",
+                            entryTime: row.FECHA_BODEGA ? row.FECHA_BODEGA.split(' ')[1] : "",
+                            billingTime: row.FECHA_FACTURA ? row.FECHA_FACTURA.replace(' ', 'T') : "",
+                            status: REVERSO_ESTADOS[row.ESTADO] || 'todo',
+                            priority: (row.PRIORIDAD || "normal").toLowerCase(),
+                            notes: row.NOTAS || ""
+                        };
+                        if (item.orderNum > maxNum) maxNum = item.orderNum;
+                        if (item.status === 'ARCHIVADO') nuevosFinalizados.push(item);
+                        else nuevosPedidos.push(item);
+                    });
+                    pedidos = nuevosPedidos;
+                    finalizados = nuevosFinalizados;
+                    consecutivo = maxNum + 1;
+                    pintarTablero();
+                    alert("¡Datos cargados!");
+                    cerrarTodo();
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function exportarExcelFiltrado(esBackupCompleto) {
+            const fuente = esBackupCompleto ? [...pedidos, ...finalizados] : listaFiltradaActual;
+            if(fuente.length === 0) return alert("No hay datos.");
+            const data = fuente.map(p => ({
+                "ESTADO": NOMBRES_ESTADOS[p.status] || p.status, "N_PEDIDO": p.orderNum, "ORIGEN": p.local, "ASESOR": p.seller, "CLIENTE": p.customer, "AUXILIAR": p.responsible, "FECHA_FACTURA": p.billingTime ? p.billingTime.replace('T', ' ') : '', "FECHA_BODEGA": (p.entryDateOnly || '') + " " + (p.entryTime || ''), "PRIORIDAD": p.priority, "NOTAS": p.notes || ""
+            }));
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Kidotoy");
+            XLSX.writeFile(wb, esBackupCompleto ? `BACKUP_${new Date().toISOString().split('T')[0]}.xlsx` : "Reporte.xlsx");
+        }
+
+        function verDetalle(id) {
+            pedidoActualId = id; const p = pedidos.find(x => x.id === id); if(!p) return;
+            document.getElementById('detailTitle').innerText = `Pedido #${p.orderNum}`;
+            document.getElementById('detailBody').innerHTML = `<p><b>Cliente:</b> ${p.customer}</p><p><b>Asesor:</b> ${p.seller}</p>`;
+            document.getElementById('observations').value = p.notes || "";
+            document.getElementById('btnArchivarModal').style.display = p.status === 'shipped' ? 'block' : 'none';
+            document.getElementById('btnArchivarModal').onclick = () => { archivar(p.id); cerrarTodo(); };
+            document.getElementById('detailModal').style.display = 'block'; document.getElementById('overlay').style.display = 'block';
+        }
+
+        function guardarCambios() { const i = pedidos.findIndex(x => x.id === pedidoActualId); if(i !== -1) { pedidos[i].notes = document.getElementById('observations').value; pintarTablero(); cerrarTodo(); } }
+        function archivar(id) { const i = pedidos.findIndex(p => p.id === id); if(i === -1) return; const p = pedidos.splice(i, 1)[0]; p.status = 'ARCHIVADO'; finalizados.push(p); pintarTablero(); }
+        
+        function eliminarFila(id) { 
+            pedidos = pedidos.filter(x => x.id !== id); 
+            finalizados = finalizados.filter(x => x.id !== id); 
+            pintarTablero(); 
+            if(document.getElementById('reportModal').style.display === 'block') filtrarInforme(); 
+        }
+
+        function permitirSoltar(e) { e.preventDefault(); }
+        function soltar(e) { e.preventDefault(); const id = e.dataTransfer.getData("text"); const p = pedidos.find(x => x.id === id); let t = e.target; while(t && !t.classList.contains('column')) t = t.parentElement; if(t && p) { p.status = t.id; pintarTablero(); } }
+        
+        function filtrarInforme() {
+            const txt = document.getElementById('filterSeller').value.toLowerCase();
+            const est = document.getElementById('filterStatus').value;
+            const total = [...pedidos, ...finalizados];
+            listaFiltradaActual = total.filter(i => {
+                return i.seller.toLowerCase().includes(txt) && (est === 'todos' || i.status === est);
+            });
+            let h = `<table><thead><tr><th>Estado</th><th>Pedido</th><th>Asesor</th><th>Cliente</th><th>Acción</th></tr></thead><tbody>`;
+            listaFiltradaActual.forEach(i => { h += `<tr><td><b>${NOMBRES_ESTADOS[i.status]}</b></td><td>#${i.orderNum}</td><td>${i.seller}</td><td>${i.customer}</td><td><button style="color:red;border:none;background:none;cursor:pointer;" onclick="solicitarPass(() => eliminarFila('${i.id}'))">🗑️</button></td></tr>`; });
+            document.getElementById('reportContent').innerHTML = h + `</tbody></table>`;
+        }
+
+        function borrarFiltrados() { 
+            const ids = listaFiltradaActual.map(x => x.id); 
+            pedidos = pedidos.filter(p => !ids.includes(p.id)); 
+            finalizados = finalizados.filter(f => !ids.includes(f.id)); 
+            pintarTablero(); filtrarInforme(); 
+        }
+
+        function abrirInforme() { document.getElementById('reportModal').style.display = 'block'; document.getElementById('overlay').style.display = 'block'; filtrarInforme(); }
+        function abrirConfig() { document.getElementById('nextOrderNum').value = consecutivo; document.getElementById('configModal').style.display = 'block'; document.getElementById('overlay').style.display = 'block'; }
+        function guardarConfig() { consecutivo = parseInt(document.getElementById('nextOrderNum').value) || 1; pintarTablero(); cerrarTodo(); }
+        function cerrarTodo() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); document.getElementById('overlay').style.display = 'none'; }
+        
+        pintarTablero();
+    </script>
+</body>
+</html>
